@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscador CIE-10</title>
+<style>
+  :root { --azul:#1d4e89; --gris:#f3f4f6; --borde:#d1d5db; }
+  * { box-sizing:border-box; }
+  body { font-family: Arial, sans-serif; margin:0; background:var(--gris); color:#111; }
+  header { background:var(--azul); color:#fff; padding:14px 18px; }
+  header h1 { margin:0; font-size:1.25rem; }
+  header p { margin:4px 0 0; font-size:.85rem; opacity:.85; }
+  main { max-width:820px; margin:0 auto; padding:16px; }
+  #q { width:100%; font-size:1.1rem; padding:12px 14px; border:1px solid var(--borde); border-radius:8px; }
+  .opciones { display:flex; gap:16px; align-items:center; margin:10px 2px; font-size:.9rem; flex-wrap:wrap; }
+  #info { color:#555; font-size:.85rem; margin:6px 2px 10px; }
+  ul { list-style:none; padding:0; margin:0; }
+  li { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:10px 12px; margin-bottom:6px;
+       display:flex; gap:12px; align-items:center; }
+  .cod { font-weight:bold; font-family:Consolas, monospace; min-width:64px; color:var(--azul); }
+  .desc { flex:1; }
+  mark { background:#fde68a; padding:0; }
+  button { border:1px solid var(--borde); background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:.85rem; }
+  button:hover { background:var(--gris); }
+  footer { text-align:center; font-size:.8rem; color:#666; padding:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Buscador CIE-10</h1>
+  <p>Busca por código o por diagnóstico. Funciona sin internet.</p>
+</header>
+<main>
+  <input id="q" type="search" placeholder="Ej.: miopía, H521, H52.1, diabetes…" autofocus autocomplete="off">
+  <div class="opciones">
+    <label><input type="checkbox" id="formatoHis" checked> Formato HIS (sin puntos; códigos de 3 caracteres con X, ej. I10X)</label>
+  </div>
+  <div id="info"></div>
+  <ul id="res"></ul>
+</main>
+<footer>Código abierto (MIT). Verifica siempre el código con la normativa vigente del MINSA.</footer>
+
+<script src="data/cie10.js"></script>
+<script>
+(function () {
+  const MAX = 100;
+  const datos = (window.CIE10 || []).map(([c, d]) => ({ c, d, n: norm(d) }));
+  const q = document.getElementById('q');
+  const res = document.getElementById('res');
+  const info = document.getElementById('info');
+  const his = document.getElementById('formatoHis');
+
+  function norm(s) {
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+  function mostrarCodigo(c) {
+    if (his.checked) return c.length === 3 ? c + 'X' : c;
+    return c.length > 3 ? c.slice(0, 3) + '.' + c.slice(3) : c;
+  }
+  function escapar(s) {
+    return s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  }
+  function resaltar(texto, palabras) {
+    let out = escapar(texto);
+    const nt = norm(texto);
+    // marca las coincidencias respetando acentos del texto original
+    const rangos = [];
+    palabras.forEach(p => {
+      let i = nt.indexOf(p);
+      while (i !== -1) { rangos.push([i, i + p.length]); i = nt.indexOf(p, i + p.length); }
+    });
+    if (!rangos.length) return out;
+    rangos.sort((a, b) => a[0] - b[0]);
+    let html = '', pos = 0;
+    rangos.forEach(([a, b]) => {
+      if (a < pos) return;
+      html += escapar(texto.slice(pos, a)) + '<mark>' + escapar(texto.slice(a, b)) + '</mark>';
+      pos = b;
+    });
+    return html + escapar(texto.slice(pos));
+  }
+
+  function buscar() {
+    const texto = q.value.trim();
+    res.innerHTML = '';
+    if (!texto) { info.textContent = datos.length + ' códigos cargados.'; return; }
+
+    const comoCodigo = texto.toUpperCase().replace(/[.\s]/g, '').replace(/X$/, '');
+    const palabras = norm(texto).split(/\s+/).filter(Boolean);
+    const esCodigo = /^[A-Z]\d/.test(comoCodigo);
+
+    let hallados = datos.filter(x =>
+      (esCodigo && x.c.startsWith(comoCodigo)) ||
+      palabras.every(p => x.n.includes(p))
+    );
+    hallados.sort((a, b) => {
+      const ea = a.c === comoCodigo ? 0 : 1, eb = b.c === comoCodigo ? 0 : 1;
+      return ea - eb || a.c.localeCompare(b.c);
+    });
+
+    info.textContent = hallados.length + ' resultado(s)' + (hallados.length > MAX ? ', mostrando ' + MAX : '');
+    const frag = document.createDocumentFragment();
+    hallados.slice(0, MAX).forEach(x => {
+      const li = document.createElement('li');
+      const cod = mostrarCodigo(x.c);
+      li.innerHTML = '<span class="cod">' + escapar(cod) + '</span>' +
+                     '<span class="desc">' + resaltar(x.d, palabras) + '</span>';
+      const b = document.createElement('button');
+      b.textContent = 'Copiar';
+      b.onclick = () => {
+        navigator.clipboard.writeText(cod).then(() => {
+          b.textContent = '¡Copiado!';
+          setTimeout(() => (b.textContent = 'Copiar'), 1200);
+        });
+      };
+      li.appendChild(b);
+      frag.appendChild(li);
+    });
+    res.appendChild(frag);
+  }
+
+  q.addEventListener('input', buscar);
+  his.addEventListener('change', buscar);
+  buscar();
+})();
+</script>
+</body>
+</html>
