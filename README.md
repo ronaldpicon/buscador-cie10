@@ -12,20 +12,30 @@ Buscador de códigos CIE-10 en español para el personal de salud del primer niv
 1. Descarga el repositorio (botón **Code → Download ZIP**) y descomprímelo.
 2. Abre `index.html` en el navegador.
 
-## Cargar la lista completa
+## Lista de códigos
 
-El repositorio trae una **lista corta de ejemplo** (`data/cie10.csv`). Para usar la lista completa:
+El buscador trae la **lista CIE-10 completa del MINSA**: 15 037 códigos tal como vienen en el archivo `CIE10_MINSA_OFICIAL.xlsx` (hoja «VOLUMEN VIGENTE»), publicado por el MINSA en [REUNIS → Manuales y Códigos](https://www.minsa.gob.pe/reunis/?niv=1&op=3).
 
-1. Prepara un CSV o Excel con dos columnas: `codigo` y `descripcion`.
+- `data/cie10.csv`: los 15 037 códigos y sus nombres, sin cambios salvo un resto de codificación corregido en O969.
+- `data/cie10.js`: lo que carga el buscador. Muestra **14 796 códigos**: se omiten 241 categorías de 3 caracteres que el archivo repite con su forma terminada en X y el mismo nombre (por ejemplo, N10 y N10X), porque en el HIS se registra la forma con X. Si los nombres difieren (A09 y A09X), se muestran ambos.
+- Las categorías de 3 caracteres que tienen subcódigos (por ejemplo, A00 → A000, A001…) aparecen marcadas: en el HIS se registra un subcódigo.
+
+Archivo usado: SHA-256 `072fe2c4f05404281f76b661d8f4ca590a581528ae760d775347421f42d15dbe`. No se ha cotejado con los anexos de uso y cese de la RM 447-2024-MINSA: verifica siempre el código con la normativa vigente.
+
+### Actualizar la lista
+
+1. Descarga el Excel actualizado del MINSA, o prepara un CSV o Excel con dos columnas: `codigo` y `descripcion`.
 2. Ejecuta:
 
    ```bash
-   python tools/convertir.py ruta/a/tu_lista.csv
+   python tools/convertir.py CIE10_MINSA_OFICIAL.xlsx --guardar-csv
    ```
+
+   `--guardar-csv` reemplaza también `data/cie10.csv`. Para leer Excel hace falta `pip install openpyxl`.
 
 3. Vuelve a abrir `index.html`.
 
-> **Ojo con la licencia de los datos:** antes de subir una lista completa al repositorio, revisa que su fuente permita redistribuirla. La CIE-10 es una clasificación de la OMS. Si no estás seguro, sube solo el programa y deja que cada usuario cargue su propia lista.
+> La CIE-10 es una clasificación de la OMS; su versión en español es de la OPS. Esta lista es la que el MINSA publica para el registro HIS.
 
 ## Contribuir
 

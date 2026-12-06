@@ -21,6 +21,8 @@
   .cod { font-weight:bold; font-family:Consolas, monospace; min-width:64px; color:var(--azul); }
   .desc { flex:1; }
   mark { background:#fde68a; padding:0; }
+  .cat { display:inline-block; margin-left:4px; font-size:.75rem; color:#92400e; background:#fef3c7;
+         border-radius:4px; padding:1px 6px; white-space:nowrap; }
   button { border:1px solid var(--borde); background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; font-size:.85rem; }
   button:hover { background:var(--gris); }
   footer { text-align:center; font-size:.8rem; color:#666; padding:20px; }
@@ -54,9 +56,21 @@
   function norm(s) {
     return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
-  function mostrarCodigo(c) {
-    if (his.checked) return c.length === 3 ? c + 'X' : c;
+  // Categorías de 3 caracteres que tienen subcódigos en la lista (A00 → A000, A001…).
+  // En el HIS se registra un subcódigo, así que no se les añade X.
+  const conSubcodigos = new Set(), todos = new Set();
+  datos.forEach(x => { todos.add(x.c); if (x.c.length > 3) conSubcodigos.add(x.c.slice(0, 3)); });
+  datos.forEach(x => { x.cat = x.c.length === 3 && conSubcodigos.has(x.c); });
+
+  function mostrarCodigo(x) {
+    const c = x.c;
+    if (his.checked) return c.length === 3 && !x.cat ? c + 'X' : c;
+    // I10X → I10, salvo que la lista traiga también la categoría (A09 y A09X tienen nombres distintos).
+    if (c.length === 4 && c.endsWith('X')) return todos.has(c.slice(0, 3)) ? c : c.slice(0, 3);
     return c.length > 3 ? c.slice(0, 3) + '.' + c.slice(3) : c;
+  }
+  function miles(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
   function escapar(s) {
     return s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -84,28 +98,31 @@
   function buscar() {
     const texto = q.value.trim();
     res.innerHTML = '';
-    if (!texto) { info.textContent = datos.length + ' códigos cargados.'; return; }
+    if (!texto) { info.textContent = miles(datos.length) + ' códigos cargados.'; return; }
 
-    const comoCodigo = texto.toUpperCase().replace(/[.\s]/g, '').replace(/X$/, '');
+    const tal = texto.toUpperCase().replace(/[.\s]/g, '');
+    const comoCodigo = tal.replace(/X$/, '');
     const palabras = norm(texto).split(/\s+/).filter(Boolean);
     const esCodigo = /^[A-Z]\d/.test(comoCodigo);
 
-    let hallados = datos.filter(x =>
-      (esCodigo && x.c.startsWith(comoCodigo)) ||
-      palabras.every(p => x.n.includes(p))
-    );
-    hallados.sort((a, b) => {
-      const ea = a.c === comoCodigo ? 0 : 1, eb = b.c === comoCodigo ? 0 : 1;
-      return ea - eb || a.c.localeCompare(b.c);
+    // datos ya viene ordenado por código: basta con subir las coincidencias exactas.
+    const exactos = [], resto = [];
+    datos.forEach(x => {
+      if (!((esCodigo && x.c.startsWith(comoCodigo)) || palabras.every(p => x.n.includes(p)))) return;
+      if (esCodigo && (x.c === tal || x.c === comoCodigo || x.c === comoCodigo + 'X')) {
+        if (x.c === tal) exactos.unshift(x); else exactos.push(x);
+      } else resto.push(x);
     });
+    const hallados = exactos.concat(resto);
 
-    info.textContent = hallados.length + ' resultado(s)' + (hallados.length > MAX ? ', mostrando ' + MAX : '');
+    info.textContent = miles(hallados.length) + ' resultado(s)' + (hallados.length > MAX ? ', mostrando ' + MAX : '');
     const frag = document.createDocumentFragment();
     hallados.slice(0, MAX).forEach(x => {
       const li = document.createElement('li');
-      const cod = mostrarCodigo(x.c);
+      const cod = mostrarCodigo(x);
       li.innerHTML = '<span class="cod">' + escapar(cod) + '</span>' +
-                     '<span class="desc">' + resaltar(x.d, palabras) + '</span>';
+                     '<span class="desc">' + resaltar(x.d, palabras) +
+                     (x.cat ? ' <span class="cat">Categoría: en el HIS registra un subcódigo</span>' : '') + '</span>';
       const b = document.createElement('button');
       b.textContent = 'Copiar';
       b.onclick = () => {
