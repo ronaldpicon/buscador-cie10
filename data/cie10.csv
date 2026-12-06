@@ -1,0 +1,40 @@
+codigo,descripcion
+H520,Hipermetropía
+H521,Miopía
+H522,Astigmatismo
+H524,Presbicia
+H251,Catarata senil nuclear
+H269,Catarata no especificada
+H400,Sospecha de glaucoma
+H409,Glaucoma no especificado
+H000,Orzuelo y otras inflamaciones profundas del párpado
+H001,Calacio
+H100,Conjuntivitis mucopurulenta
+H103,Conjuntivitis aguda no especificada
+H109,Conjuntivitis no especificada
+H110,Pterigión
+H360,Retinopatía diabética
+H544,Ceguera de un ojo
+I10,Hipertensión esencial (primaria)
+E109,Diabetes mellitus tipo 1 sin mención de complicación
+E119,Diabetes mellitus tipo 2 sin mención de complicación
+E669,Obesidad no especificada
+E785,Hiperlipidemia no especificada
+D509,Anemia por deficiencia de hierro sin otra especificación
+J00,Rinofaringitis aguda (resfriado común)
+J029,Faringitis aguda no especificada
+J209,Bronquitis aguda no especificada
+A09,Diarrea y gastroenteritis de presunto origen infeccioso
+B829,Parasitosis intestinal sin otra especificación
+K297,Gastritis no especificada
+K30,Dispepsia
+N390,Infección de vías urinarias de sitio no especificado
+M545,Lumbago no especificado
+R51,Cefalea
+L024,"Absceso cutáneo, furúnculo y ántrax de miembro"
+F419,Trastorno de ansiedad no especificado
+F329,Episodio depresivo no especificado
+Z000,Examen médico general
+Z010,Examen de ojos y de la visión
+Z131,Examen de pesquisa especial para diabetes mellitus
+Z136,Examen de pesquisa especial para trastornos cardiovasculares
